@@ -18,7 +18,7 @@ const BEAR_MOVE_SPEED = 0.08;
 /* add Z roll controls */
 export const BEAR_Z_MIN = -9.0, BEAR_Z_MAX = 2.1;
 const BEAR_Z_SPEED = 0.012;
-const BEAR_WOBBLE_AMOUNT = 0.2;
+const BEAR_WOBBLE_AMOUNT = 0.08;
 const BEAR_ROCK_AMOUNT = 0.15; // For forward/backward rocking
 
 export function createBear(type = 'splashy', cosmeticId = null) {
@@ -47,9 +47,9 @@ export function createBear(type = 'splashy', cosmeticId = null) {
     const snout = createVoxel(0, 1.20, 0.62, 0.54, 0.36, 0.36, muzzleMat); snout.name = 'snout'; group.add(snout);
     // nose: move up to top of snout and make it stick out more
     const noseTop = createVoxel(0, 1.44, 0.82, 0.22, 0.16, 0.16, eyeBlackMat); noseTop.name = 'noseTop'; group.add(noseTop);
-    const noseBottom = createVoxel(0, 1.12, 0.66, 0.18, 0.12, 0.1, eyeBlackMat); noseBottom.name = 'noseBottom'; group.add(noseBottom); /* small nose */
-    group.add(createVoxel(-0.5, -1, 0, 0.5, 0.5, 0.5, bodyMat));
-    group.add(createVoxel(0.5, -1, 0, 0.5, 0.5, 0.5, bodyMat));
+    const noseBottom = createVoxel(0, 1.12, 0.66, 0.18, 0.12, 0.1, eyeBlackMat); noseBottom.name = 'noseBottom'; /* small nose */
+    group.add(createVoxel(-0.5, -1, 0, 0.5, 1, 0.5, bodyMat));
+    group.add(createVoxel(0.5, -1, 0, 0.5, 1, 0.5, bodyMat));
 
     const armY = 0.1, armZ = 0.1; // moved arms slightly forward to avoid occlusion
     const armWidth = 0.4, armHeight = 1.0, armDepth = 0.4;
@@ -166,12 +166,13 @@ export function updateBear(bear, moveDirection, logVelocity = 0) {
 
     const velocityX = bear.position.x - oldX;
     
-    // Side-to-side wobble from X movement
+    // Always apply a gentle side-to-side wobble
+    bear.userData.wobbleTimer += 0.1; // Slower, constant wobble
+    bear.rotation.z = Math.sin(bear.userData.wobbleTimer) * BEAR_WOBBLE_AMOUNT;
+
+    // Add extra wobble from X movement
     if (Math.abs(velocityX) > 0.001) {
-        bear.userData.wobbleTimer += 0.2;
-        bear.rotation.z = Math.sin(bear.userData.wobbleTimer) * BEAR_WOBBLE_AMOUNT;
-    } else {
-        bear.rotation.z = THREE.MathUtils.lerp(bear.rotation.z, 0, 0.1);
+        bear.rotation.z += Math.sin(bear.userData.wobbleTimer * 2) * BEAR_WOBBLE_AMOUNT * 0.75;
     }
 
     // Forward-and-backward rocking from log movement
