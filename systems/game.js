@@ -125,8 +125,8 @@ export function updateGame() {
         }
 
         // Fail if the bear rolls too far forward or back
-        const z = bear.position.z;
-        if (z >= BEAR_Z_MAX || z <= BEAR_Z_MIN) {
+        const current_z = bear.position.z;
+        if (current_z >= BEAR_Z_MAX || current_z <= BEAR_Z_MIN) {
             gameState.streak = 1;
             updateUIValues({ score: gameState.score, streak: gameState.streak });
             gameOver();
