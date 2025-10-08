@@ -48,8 +48,24 @@ export function createBear(type = 'splashy', cosmeticId = null) {
     // nose: move up to top of snout and make it stick out more
     const noseTop = createVoxel(0, 1.44, 0.82, 0.22, 0.16, 0.16, eyeBlackMat); noseTop.name = 'noseTop'; group.add(noseTop);
     const noseBottom = createVoxel(0, 1.12, 0.66, 0.18, 0.12, 0.1, eyeBlackMat); noseBottom.name = 'noseBottom'; /* small nose */
-    group.add(createVoxel(-0.5, -1, 0, 0.5, 1, 0.5, bodyMat));
-    group.add(createVoxel(0.5, -1, 0, 0.5, 1, 0.5, bodyMat));
+    
+    // Legs
+    const legY = -0.75; // Hip joint position
+    const legWidth = 0.5, legHeight = 1, legDepth = 0.5;
+
+    // Left Leg
+    const leftLeg = new THREE.Group(); leftLeg.name = 'leftLeg';
+    const leftLegMesh = createVoxel(0, -legHeight / 2, 0, legWidth, legHeight, legDepth, bodyMat);
+    leftLeg.add(leftLegMesh);
+    leftLeg.position.set(-0.5, legY, 0);
+    group.add(leftLeg);
+
+    // Right Leg
+    const rightLeg = new THREE.Group(); rightLeg.name = 'rightLeg';
+    const rightLegMesh = createVoxel(0, -legHeight / 2, 0, legWidth, legHeight, legDepth, bodyMat);
+    rightLeg.add(rightLegMesh);
+    rightLeg.position.set(0.5, legY, 0);
+    group.add(rightLeg);
 
     const armY = 0.1, armZ = 0.1; // moved arms slightly forward to avoid occlusion
     const armWidth = 0.4, armHeight = 1.0, armDepth = 0.4;
@@ -174,6 +190,9 @@ export function updateBear(bear, moveDirection, logVelocity = 0) {
     if (Math.abs(velocityX) > 0.001) {
         bear.rotation.z += Math.sin(bear.userData.wobbleTimer * 2) * BEAR_WOBBLE_AMOUNT * 0.75;
     }
+    
+    const leftLeg = bear.getObjectByName('leftLeg');
+    const rightLeg = bear.getObjectByName('rightLeg');
 
     // Forward-and-backward rocking from log movement
     if (Math.abs(logVelocity) > 0.001) {
@@ -181,8 +200,28 @@ export function updateBear(bear, moveDirection, logVelocity = 0) {
         // Rock forward when log moves backward (positive velocity), and vice-versa
         const rockDirection = -Math.sign(logVelocity);
         bear.rotation.x = Math.sin(bear.userData.rockTimer) * BEAR_ROCK_AMOUNT * rockDirection;
+        
+        // Leg animation for walking/shuffling
+        if (leftLeg && rightLeg) {
+            const legWalkAmount = 0.35;
+            // Legs should move in opposition
+            leftLeg.rotation.x = Math.sin(bear.userData.rockTimer) * legWalkAmount;
+            rightLeg.rotation.x = -Math.sin(bear.userData.rockTimer) * legWalkAmount;
+        }
+
     } else {
         bear.rotation.x = THREE.MathUtils.lerp(bear.rotation.x, 0, 0.1);
+        if(leftLeg && rightLeg) {
+            leftLeg.rotation.x = THREE.MathUtils.lerp(leftLeg.rotation.x, 0, 0.1);
+            rightLeg.rotation.x = THREE.MathUtils.lerp(rightLeg.rotation.x, 0, 0.1);
+        }
+    }
+    
+    // Leg animation based on body wobble (side-to-side)
+    if (leftLeg && rightLeg) {
+        const legWobbleAmount = 0.25;
+        leftLeg.rotation.z = Math.cos(bear.userData.wobbleTimer) * legWobbleAmount * 0.5;
+        rightLeg.rotation.z = -Math.cos(bear.userData.wobbleTimer) * legWobbleAmount * 0.5;
     }
 
     tickBearBlink(bear);
